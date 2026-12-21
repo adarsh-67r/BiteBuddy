@@ -1,5 +1,6 @@
 // Campus Meal Pass rules from the solution blueprint.
-export const CREDIT = 110; // max daily meal credit, ₹80–110 per evidence brief
+export const CREDIT = 100; // max daily meal credit
+export const WEEKLY = 7 * CREDIT; // renews every Monday
 
 // Approved menu: breakfast plates and iron-forward meals (blueprint §2d).
 export const APPROVED = [
@@ -22,7 +23,7 @@ export type Meal = {
 export const SAMPLE_MEALS: Meal[] = [
   { id: "sample-1", name: "Ragi Dosa", price: 80, isVeg: true, restaurant: "Sample Kitchen", tags: ["Iron+", "Breakfast"] },
   { id: "sample-2", name: "Idli Sambar", price: 60, isVeg: true, restaurant: "Sample Kitchen", tags: ["Breakfast"] },
-  { id: "sample-3", name: "Rajma Chawal", price: 105, isVeg: true, restaurant: "Sample Kitchen", tags: ["Protein", "Iron+"] },
+  { id: "sample-3", name: "Rajma Chawal", price: 95, isVeg: true, restaurant: "Sample Kitchen", tags: ["Protein", "Iron+"] },
   { id: "sample-4", name: "Egg Bhurji", price: 90, isVeg: false, restaurant: "Sample Kitchen", tags: ["Protein"] },
-  { id: "sample-5", name: "Veg Thali", price: 110, isVeg: true, restaurant: "Sample Kitchen", tags: ["Balanced"] },
+  { id: "sample-5", name: "Veg Thali", price: 100, isVeg: true, restaurant: "Sample Kitchen", tags: ["Balanced"] },
 ];

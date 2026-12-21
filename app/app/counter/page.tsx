@@ -28,8 +28,8 @@ export default function CounterApp() {
     <Shell>
       <main className="max-w-3xl mx-auto px-5 py-10 space-y-6">
         <div>
-          <h1 className="text-4xl font-extrabold tracking-tight text-ink">Gate 1 pickup counter</h1>
-          <p className="text-muted mt-2">One counter for every Swiggy order on campus. Pass orders look the same as paid ones.</p>
+          <h1 className="text-4xl font-extrabold tracking-tight text-ink">Pickup counter</h1>
+          <p className="text-muted mt-2">Used at the campus gate and at restaurants for self-pickup. Pass orders look the same as paid ones.</p>
         </div>
 
         <form onSubmit={check} className="card p-6">
@@ -60,7 +60,7 @@ export default function CounterApp() {
             <ul className="divide-y divide-line">
               {waiting.map((o) => (
                 <li key={o.id} className="px-5 py-3.5 flex justify-between items-center">
-                  <div><p className="font-bold text-ink-2">{o.meal.name}</p><p className="text-sm text-muted">{o.meal.restaurant}</p></div>
+                  <div><p className="font-bold text-ink-2">{o.meal.name}</p><p className="text-sm text-muted">{o.meal.restaurant} · {o.pickup === "self" ? "Self-pickup" : "Campus gate"}</p></div>
                   <span className="flex items-center gap-1.5 text-sm font-semibold text-ink-2 bg-surface px-3 py-1 rounded-full"><Clock size={14} /> {o.slot}</span>
                 </li>
               ))}

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Check, Lock, X } from "lucide-react";
 import Shell from "@/components/Shell";
 import Stat from "@/components/Stat";
-import { TIERS, saveStudents, students, useStore, type Student, type Tier } from "@/lib/store";
+import { TIERS, students, updateStudent, useStore, type Student, type Tier } from "@/lib/store";
 
 // Blueprint §2a: first-year day scholars are verified first.
 const priority = (s: Student) => (s.year === 1 && s.dayScholar ? "High" : s.year === 1 || s.dayScholar ? "Medium" : "Normal");
@@ -19,10 +19,11 @@ export default function CollegeApp() {
   const verified = list.filter((s) => s.status === "verified").length;
   const pending = list.filter((s) => s.status === "pending").length;
   const rate = Math.round((verified / list.length) * 100);
+  const appeals = list.filter((s) => s.status === "rejected" && s.appeal).length;
   const sorted = [...list].sort((a, b) => RANK[priority(a)] - RANK[priority(b)]);
 
   const decide = (id: string, status: Student["status"]) =>
-    saveStudents(list.map((s) => (s.id === id ? { ...s, status, tier: status === "verified" ? tiers[id] ?? "A" : undefined } : s)));
+    updateStudent(id, { status, tier: status === "verified" ? tiers[id] ?? "A" : undefined, noticeRead: false, appeal: undefined });
 
   return (
     <Shell>
@@ -32,8 +33,9 @@ export default function CollegeApp() {
           <p className="text-muted mt-2 flex items-center gap-1.5"><Lock size={15} /> Check documents offline. Swiggy only receives the student ID, tier and validity.</p>
         </div>
 
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <Stat label="Waiting for review" value={pending} />
+          <Stat label="Appeals to read" value={appeals} />
           <Stat label="Passes active" value={verified} />
           <Stat label="Verification rate" value={`${rate}%`} hint="Pilot target ≥ 90%" ok={rate >= 90} />
         </div>
@@ -55,10 +57,11 @@ export default function CollegeApp() {
                     </div>
                   </td>
                   <td><span className={`px-2.5 py-1 rounded-full text-xs font-bold ${priority(s) === "High" ? "bg-brand-soft text-brand" : "bg-surface text-muted"}`}>{priority(s)}</span></td>
-                  <td>
+                  <td className="py-4 pr-4">
                     {s.status === "pending"
                       ? <label className="flex items-center gap-2 cursor-pointer text-ink-2"><input type="checkbox" className="w-4 h-4 accent-brand" checked={!!checked[s.id]} onChange={(e) => setChecked({ ...checked, [s.id]: e.target.checked })} /> EWS/BPL proof seen</label>
                       : <span className="text-muted">On file at college</span>}
+                    {s.appeal && <p className="text-sm text-ink-2 mt-1 max-w-56"><b>Appeal:</b> {s.appeal}</p>}
                   </td>
                   <td>
                     {s.status === "pending"
@@ -73,6 +76,8 @@ export default function CollegeApp() {
                         <button onClick={() => decide(s.id, "rejected")} aria-label={`Reject ${s.name}`} className="w-10 h-10 rounded-lg border border-line text-muted grid place-items-center hover:text-red-700 hover:border-red-200"><X size={18} /></button>
                         <button disabled={!checked[s.id]} onClick={() => decide(s.id, "verified")} title={checked[s.id] ? undefined : "Tick documents first"} className="px-4 h-10 rounded-lg bg-ok hover:bg-ok-dark text-white font-bold flex items-center gap-1.5 disabled:bg-line disabled:text-muted"><Check size={18} /> Verify</button>
                       </div>
+                    ) : s.status === "rejected" && s.appeal ? (
+                      <div className="flex justify-end"><button onClick={() => updateStudent(s.id, { status: "pending" })} className="px-4 h-10 rounded-lg border border-line text-ink-2 font-bold hover:border-brand hover:text-brand">Reopen review</button></div>
                     ) : (
                       <p className={`text-right font-bold ${s.status === "verified" ? "text-ok" : "text-red-700"}`}>{s.status === "verified" ? "Pass active" : "Not eligible"}</p>
                     )}

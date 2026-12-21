@@ -1,22 +1,27 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import {
-  BadgePercent, Check, ChefHat, ChevronDown, ChevronLeft, ChevronRight, Clock, Droplets, Egg, KeyRound,
+  BadgePercent, Bell, Check, ChefHat, ChevronDown, ChevronLeft, ChevronRight, Clock, Droplets, Egg, KeyRound,
   MapPin, PackageCheck, Salad, Search, ShieldCheck, ShoppingBag, Star, Sunrise, Truck, UtensilsCrossed, X,
 } from "lucide-react";
 import Shell from "@/components/Shell";
-import { CREDIT, SAMPLE_MEALS, type Meal } from "@/lib/pass";
-import { ME, TIERS, orders, saveOrders, students, todaysOrder, useStore } from "@/lib/store";
+import { CREDIT, SAMPLE_MEALS, WEEKLY, type Meal } from "@/lib/pass";
+import { TIERS, addOrder, feedback, meId, orders, saveFeedback, saveMe, saveOrders, students, todaysOrder, updateStudent, useStore, weekUsed, type Order, type Student } from "@/lib/store";
 
 type Data = { connected: boolean; canLogin?: boolean; campus?: string; credit?: number; meals?: Meal[]; error?: string; sample?: boolean };
 
-const SLOTS = ["8:00–8:30 am", "8:30–9:00 am", "12:30–1:00 pm", "7:30–8:00 pm"];
+const SLOTS = ["8:00–8:30 am", "8:30–9:00 am", "12:30–1:00 pm", "1:00–1:30 pm"];
 const GOALS = [
   { tag: "Breakfast", Icon: Sunrise, tint: "bg-amber-50 text-amber-600" },
   { tag: "Iron+", Icon: Droplets, tint: "bg-rose-50 text-rose-600" },
   { tag: "Protein", Icon: Egg, tint: "bg-orange-50 text-brand" },
   { tag: "Balanced", Icon: Salad, tint: "bg-ok-soft text-ok" },
 ];
+const PICKUPS: { id: Order["pickup"]; label: string; hint: string }[] = [
+  { id: "gate", label: "Campus gate", hint: "Batched with other orders" },
+  { id: "self", label: "Self-pickup", hint: "Collect at the restaurant" },
+];
+const accountState = (s: Student) => (s.status === "verified" ? TIERS[s.tier!].label : s.status === "pending" ? "Awaiting college" : "Not eligible");
 const rupees = (n: number) => `₹${Math.round(n)}`;
 
 export default function StudentApp() {
@@ -27,6 +32,8 @@ export default function StudentApp() {
   const [q, setQ] = useState("");
   const [meal, setMeal] = useState<Meal | null>(null);
   const [slot, setSlot] = useState(SLOTS[1]);
+  const [pickup, setPickup] = useState<Order["pickup"]>("gate");
+  const [appeal, setAppeal] = useState("");
 
   useEffect(() => {
     fetch("/api/meals").then((r) => r.json()).then(setData).catch(() => setData({ connected: true, error: "Network error" }));
@@ -38,19 +45,35 @@ export default function StudentApp() {
   );
   if (!ready) return null;
 
-  const me = students().find((s) => s.id === ME)!;
-  const order = todaysOrder(ME);
+  const me = students().find((s) => s.id === meId())!;
+  const order = todaysOrder(me.id);
+  const recent = orders().filter((o) => o.studentId === me.id && o.collectedAt && o.id !== order?.id).sort((a, b) => b.at - a.at).slice(0, 3);
   const verified = me.status === "verified" && !!me.tier;
   const share = verified ? TIERS[me.tier!].share : 1;
-  const credit = data?.credit ?? 110;
+  const credit = data?.credit ?? CREDIT;
   const campus = data?.campus ?? "Campus Gate 1";
   const open = (t: string | null) => { setTag(t); setScreen("menu"); };
 
+  const blocked = !verified ? "Pass not active yet" : order ? "Today's meal already claimed" : null;
+  const place = (o: Order) => (o.pickup === "self" ? o.meal.restaurant : `${campus} counter`);
+
+  function switchAccount(id: string) {
+    saveMe(id);
+    setMeal(null);
+    setAppeal("");
+    setScreen("home");
+  }
+
+  function rate(same: boolean) {
+    const f = feedback();
+    saveFeedback(same ? { ...f, same: f.same + 1 } : { ...f, singledOut: f.singledOut + 1 });
+    saveOrders(orders().map((o) => (o.id === order?.id ? { ...o, rated: true } : o)));
+  }
+
   function placeOrder() {
-    if (!meal || todaysOrder(ME)) return; // one meal credit per student per day
+    if (!meal || blocked) return; // one meal credit per student per day
     // Simulated: in production Swiggy applies the CSR-funded credit at checkout. No real Swiggy order is placed.
-    const pin = String(Math.floor(1000 + Math.random() * 9000));
-    saveOrders([...orders(), { id: crypto.randomUUID(), studentId: ME, meal, pay: Math.round(meal.price * share), slot, pin, at: Date.now() }]);
+    addOrder({ studentId: me.id, meal, pay: Math.round(meal.price * share), slot, pickup });
     setMeal(null);
     setScreen("done");
   }
@@ -67,7 +90,13 @@ export default function StudentApp() {
 
   return (
     <Shell>
-      <div className="flex justify-center px-4 py-8">
+      <div className="flex flex-col items-center gap-5 px-4 py-8">
+        <label className="flex items-center gap-2 text-sm font-semibold text-muted">
+          Demo account
+          <select value={me.id} onChange={(e) => switchAccount(e.target.value)} className="border border-line rounded-lg px-2.5 py-1.5 bg-white font-medium text-ink-2">
+            {students().map((s) => <option key={s.id} value={s.id}>{s.name} · {accountState(s)}</option>)}
+          </select>
+        </label>
         <div className="relative w-full max-w-[392px] h-[800px] bg-white rounded-[44px] shadow-[0_30px_60px_-20px_rgba(2,6,12,0.45)] overflow-hidden flex flex-col ring-[11px] ring-ink">
           <div className="h-7 shrink-0 flex justify-center items-end pb-1 bg-white"><span className="w-24 h-5 rounded-full bg-ink" /></div>
 
@@ -87,7 +116,15 @@ export default function StudentApp() {
                   <span className="flex-1">Search for &lsquo;ragi dosa&rsquo;</span><Search size={20} className="text-ink-2" />
                 </button>
 
-                <PassCard credit={credit} status={!verified ? me.status : order ? "used" : "active"} tierLabel={verified ? TIERS[me.tier!].label : undefined} />
+                {verified && !me.noticeRead && (
+                  <div role="status" className="rounded-xl bg-brand-soft px-4 py-3 flex items-start gap-3">
+                    <Bell size={20} className="text-brand shrink-0 mt-0.5" />
+                    <p className="flex-1 text-sm font-bold text-ink">Your campus meal pass credits for this term are active</p>
+                    <button onClick={() => updateStudent(me.id, { noticeRead: true })} aria-label="Dismiss notification" className="text-muted"><X size={18} /></button>
+                  </div>
+                )}
+
+                <PassCard credit={credit} left={WEEKLY - weekUsed(me.id)} status={!verified ? me.status : order ? "used" : "active"} tierLabel={verified ? TIERS[me.tier!].label : undefined} />
 
                 {verified && (order ? (
                   <button onClick={() => setScreen("done")} className="w-full rounded-xl bg-ok-soft text-ok-dark px-4 py-3.5 flex items-center gap-3 font-bold">
@@ -107,13 +144,38 @@ export default function StudentApp() {
                   </div>
                 ))}
 
+                {me.status === "rejected" && (me.appeal ? (
+                  <div className="card p-4"><p className="font-bold text-ink">Appeal sent</p><p className="text-sm text-muted mt-1">Only your college nodal officer can read it. They will review it privately.</p></div>
+                ) : (
+                  <form className="card p-4 space-y-3" onSubmit={(e) => { e.preventDefault(); updateStudent(me.id, { appeal: appeal.trim() }); setAppeal(""); }}>
+                    <label htmlFor="appeal" className="font-bold text-ink block">Appeal privately</label>
+                    <textarea id="appeal" value={appeal} onChange={(e) => setAppeal(e.target.value)} maxLength={300} rows={3} placeholder="What should your college look at again?" className="w-full rounded-lg border border-line p-3 text-sm text-ink" />
+                    <p className="text-xs text-muted">Only your college nodal officer sees this. Swiggy and the sponsor do not.</p>
+                    <button disabled={!appeal.trim()} className="w-full py-3 rounded-xl bg-brand hover:bg-brand-dark text-white font-bold disabled:bg-line disabled:text-muted">Send appeal</button>
+                  </form>
+                ))}
+
+                {recent.length > 0 && (
+                  <div>
+                    <h2 className="text-xl font-extrabold tracking-tight text-ink">Recent meals</h2>
+                    <ul className="mt-2 divide-y divide-line">
+                      {recent.map((o) => (
+                        <li key={o.id} className="py-2.5 flex justify-between text-sm">
+                          <span className="font-semibold text-ink-2">{o.meal.name}</span>
+                          <span className="text-muted">{new Date(o.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
                 <div>
                   <h2 className="text-xl font-extrabold tracking-tight text-ink">How your pass works</h2>
                   <ul className="mt-3 divide-y divide-line">
                     {[
                       { Icon: ShieldCheck, t: "Verified once by your college", s: "No documents are shared with Swiggy" },
                       { Icon: ShoppingBag, t: "One balanced meal a day", s: "Credit applies at checkout, like any order" },
-                      { Icon: KeyRound, t: "Collect with a 4-digit PIN", s: "Same campus-gate counter as everyone" },
+                      { Icon: KeyRound, t: "Collect with a 4-digit PIN", s: "At the campus gate or the restaurant" },
                     ].map(({ Icon, t, s }) => (
                       <li key={t} className="flex gap-3 py-3">
                         <Icon size={22} className="text-brand shrink-0 mt-0.5" />
@@ -195,7 +257,7 @@ export default function StudentApp() {
           {/* CART */}
           {screen === "cart" && meal && (
             <>
-              {back("menu", meal.restaurant, "Campus batch pickup")}
+              {back("menu", meal.restaurant, pickup === "self" ? "Self-pickup" : "Campus batch pickup")}
               <section className="flex-1 overflow-y-auto bg-surface p-3 pb-28 space-y-3">
                 <div className="rounded-xl bg-ok-soft text-ok-dark px-4 py-3 flex items-center gap-2 font-bold text-sm">
                   <BadgePercent size={20} /> You save {rupees(meal.price * (1 - share))} on this order with Meal Pass
@@ -207,7 +269,16 @@ export default function StudentApp() {
                   <span className="tnum text-ink w-12 text-right">{rupees(meal.price)}</span>
                 </div>
                 <div className="card p-4">
-                  <p className="font-bold text-ink flex items-center gap-2"><Clock size={18} className="text-ink-2" /> Pickup slot at {campus}</p>
+                  <p className="font-bold text-ink flex items-center gap-2"><MapPin size={18} className="text-ink-2" /> Where to collect</p>
+                  <div className="grid grid-cols-2 gap-2 mt-3" role="radiogroup" aria-label="Pickup place">
+                    {PICKUPS.map((p) => (
+                      <button key={p.id} role="radio" aria-checked={pickup === p.id} onClick={() => setPickup(p.id)}
+                        className={`py-2.5 px-2 rounded-lg text-sm font-semibold border ${pickup === p.id ? "border-brand bg-brand-soft text-brand" : "border-line text-ink-2"}`}>{p.label}<span className="block text-xs font-medium text-muted">{p.hint}</span></button>
+                    ))}
+                  </div>
+                </div>
+                <div className="card p-4">
+                  <p className="font-bold text-ink flex items-center gap-2"><Clock size={18} className="text-ink-2" /> Pickup slot</p>
                   <div className="grid grid-cols-2 gap-2 mt-3" role="radiogroup" aria-label="Pickup slot">
                     {SLOTS.map((s) => (
                       <button key={s} role="radio" aria-checked={slot === s} onClick={() => setSlot(s)}
@@ -218,7 +289,7 @@ export default function StudentApp() {
                 <div className="card p-4 text-sm space-y-2 tnum">
                   <p className="font-extrabold text-ink text-base">Bill Details</p>
                   <Row k="Item Total" v={rupees(meal.price)} />
-                  <Row k="Campus batch delivery" v="FREE" green />
+                  <Row k={pickup === "self" ? "Self-pickup" : "Campus batch delivery"} v="FREE" green />
                   <div className="border-t border-dashed border-line" />
                   <Row k="Meal Pass" v={`−${rupees(meal.price * (1 - share))}`} green />
                   <div className="border-t border-line pt-2"><Row k="TO PAY" v={rupees(meal.price * share)} bold /></div>
@@ -226,7 +297,7 @@ export default function StudentApp() {
               </section>
               <div className="absolute bottom-0 inset-x-0 bg-white border-t border-line p-3 flex items-center gap-3">
                 <div className="pl-1"><p className="tnum font-extrabold text-ink text-lg leading-tight">{rupees(meal.price * share)}</p><p className="text-[11px] font-bold text-ok">VIEW DETAILED BILL</p></div>
-                <button onClick={placeOrder} className="flex-1 py-3.5 rounded-xl bg-ok hover:bg-ok-dark text-white font-extrabold text-[17px]">Place Order</button>
+                <button onClick={placeOrder} disabled={!!blocked} className="flex-1 py-3.5 rounded-xl bg-ok hover:bg-ok-dark text-white font-extrabold text-[17px] disabled:bg-line disabled:text-muted disabled:text-sm">{blocked ?? "Place Order"}</button>
               </div>
             </>
           )}
@@ -237,9 +308,23 @@ export default function StudentApp() {
               <header className="bg-brand text-white px-4 pt-2 pb-6">
                 <button onClick={() => setScreen("home")} aria-label="Back" className="p-1 -ml-1"><ChevronLeft size={24} strokeWidth={2.4} /></button>
                 <p className="text-2xl font-extrabold mt-2">{order.collectedAt ? "Meal collected" : "Order confirmed"}</p>
-                <p className="text-white/90 text-sm mt-0.5">{campus} counter · {order.slot}</p>
+                <p className="text-white/90 text-sm mt-0.5">{place(order)} · {order.slot}</p>
               </header>
               <section className="flex-1 overflow-y-auto bg-surface p-3 -mt-3 space-y-3">
+                {order.collectedAt && (
+                  <div className="card p-4">
+                    {order.rated ? <p className="font-bold text-ok-dark">Thanks. Your answer was counted without your name.</p> : (
+                      <>
+                        <p className="font-bold text-ink">Did pickup feel the same as any other order?</p>
+                        <p className="text-xs text-muted mt-1">Anonymous. Only the total is shared.</p>
+                        <div className="grid grid-cols-2 gap-2 mt-3">
+                          <button onClick={() => rate(true)} className="py-2.5 rounded-lg border border-line text-sm font-semibold text-ink-2 hover:border-brand">Yes, the same</button>
+                          <button onClick={() => rate(false)} className="py-2.5 rounded-lg border border-line text-sm font-semibold text-ink-2 hover:border-brand">No, I felt singled out</button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
                 <div className="card p-5 text-center">
                   <p className="text-sm font-semibold text-muted">Share this PIN at the counter</p>
                   <div className="flex justify-center gap-2 mt-3" aria-label={`PIN ${order.pin.split("").join(" ")}`}>
@@ -250,8 +335,8 @@ export default function StudentApp() {
                   <ol className="space-y-4">
                     {[
                       { Icon: ChefHat, t: "Preparing your meal", s: order.meal.restaurant, done: true },
-                      { Icon: Truck, t: "On the campus batch run", s: "Grouped with other campus orders", done: !!order.collectedAt },
-                      { Icon: PackageCheck, t: order.collectedAt ? "Collected" : "Ready at gate counter", s: "Show your PIN", done: !!order.collectedAt },
+                      ...(order.pickup === "self" ? [] : [{ Icon: Truck, t: "On the campus batch run", s: "Grouped with other campus orders", done: !!order.collectedAt }]),
+                      { Icon: PackageCheck, t: order.collectedAt ? "Collected" : order.pickup === "self" ? "Ready at the restaurant" : "Ready at gate counter", s: "Show your PIN", done: !!order.collectedAt },
                     ].map(({ Icon, t, s, done }) => (
                       <li key={t} className="flex gap-3 items-center">
                         <span className={`w-10 h-10 rounded-full grid place-items-center shrink-0 ${done ? "bg-ok text-white" : "bg-surface text-muted"}`}><Icon size={20} /></span>
@@ -275,7 +360,7 @@ export default function StudentApp() {
   );
 }
 
-function PassCard({ credit, status, tierLabel }: { credit: number; status: string; tierLabel?: string }) {
+function PassCard({ credit, left, status, tierLabel }: { credit: number; left: number; status: string; tierLabel?: string }) {
   return (
     <div className="relative overflow-hidden rounded-2xl bg-ink text-white p-5">
       <span aria-hidden className="absolute -right-10 -top-16 w-48 h-48 rounded-full bg-brand/80 blur-2xl" />
@@ -287,12 +372,12 @@ function PassCard({ credit, status, tierLabel }: { credit: number; status: strin
           </span>
         </div>
         {status === "pending" && <p className="text-sm text-white/85 mt-5">Your college is reviewing your application. You&apos;ll hear privately once your pass is active.</p>}
-        {status === "rejected" && <p className="text-sm text-white/85 mt-5">Talk to your college nodal officer to appeal confidentially.</p>}
+        {status === "rejected" && <p className="text-sm text-white/85 mt-5">You can ask your college to look again, confidentially.</p>}
         {(status === "active" || status === "used") && (
           <>
             <p className="text-sm text-white/75 mt-5">{status === "used" ? "Today's meal" : "Today's meal credit"}</p>
             <p className="tnum text-[40px] leading-tight font-extrabold">{status === "used" ? "Claimed" : `₹${credit}`}</p>
-            <p className="text-xs text-white/75 mt-1">1 meal a day · resets at midnight</p>
+            <p className="text-xs text-white/75 mt-1">1 meal a day · {rupees(left)} of {rupees(WEEKLY)} left this week</p>
           </>
         )}
       </div>

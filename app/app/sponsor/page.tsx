@@ -1,19 +1,29 @@
 "use client";
-import { Download } from "lucide-react";
+import { Check, Download } from "lucide-react";
 import Shell from "@/components/Shell";
 import Stat from "@/components/Stat";
-import { orders, students, useStore } from "@/lib/store";
+import { feedback, isToday, orders, students, useStore } from "@/lib/store";
 
 // Pilot plan from the blueprint: 1,000 students × 100 meal days × ₹95 + 5% ops ≈ ₹1 cr.
-// Baseline is a simulated mid-pilot snapshot (day 37); demo orders and verifications are added live on top.
-const PILOT = { grant: 9975000, avgCredit: 95, opsRate: 0.05, day: 37, days: 100, baseVerified: 941, baseMeals: 31450, baseFirstYear: 0.46 };
+// Baseline is a simulated mid-pilot snapshot (day 32); collected demo orders and verifications are added live on top.
+const PILOT = { grant: 9975000, avgCredit: 95, opsRate: 0.05, day: 32, days: 100, baseVerified: 941, baseMeals: 27200, month1Meals: 25500, baseFirstYear: 0.46, baseSame: 1182, baseSingledOut: 14 };
+const MILESTONES = [{ day: 30, pct: 30 }, { day: 60, pct: 60 }, { day: 90, pct: 90 }, { day: 100, pct: 100 }]; // share of the ₹95 L meal value
+const MEAL_VALUE = 9500000;
+// Fictional partner kitchens.
+const VENDORS = [
+  { name: "Partner kitchen 1", fix: "None needed" }, { name: "Partner kitchen 2", fix: "Closed: cold storage log" },
+  { name: "Partner kitchen 3", fix: "None needed" }, { name: "Partner kitchen 4", fix: "None needed" },
+  { name: "Partner kitchen 5", fix: "Closed: hand-wash station" }, { name: "Partner kitchen 6", fix: "None needed" },
+];
 const lakh = (n: number) => `₹${(n / 100000).toFixed(2)} L`;
 
 export default function SponsorApp() {
   const ready = useStore();
   if (!ready) return null;
 
-  const live = orders();
+  const live = orders().filter((o) => o.collectedAt); // a meal counts only once its PIN is used
+  const waiting = orders().filter((o) => !o.collectedAt).length;
+  const collectedToday = live.filter((o) => isToday(o.at)).length;
   const studs = students();
   const verified = PILOT.baseVerified + studs.filter((s) => s.status === "verified").length;
   const meals = PILOT.baseMeals + live.length;
@@ -23,7 +33,17 @@ export default function SponsorApp() {
   const redemption = meals / (verified * PILOT.day);
   const toPlate = mealSpend / (mealSpend + ops);
 
-  const tagCounts: Record<string, number> = { Breakfast: 14210, "Iron+": 9870, Protein: 11930, Balanced: 6120 };
+  const f = feedback();
+  const same = PILOT.baseSame + f.same;
+  const answers = same + PILOT.baseSingledOut + f.singledOut;
+  const released = (MILESTONES.filter((m) => m.day <= PILOT.day).at(-1)?.pct ?? 0) * MEAL_VALUE / 100;
+  const month1Value = PILOT.month1Meals * PILOT.avgCredit;
+  const months = [
+    { label: "Month 1", meals: PILOT.month1Meals, value: month1Value, state: "Matched" },
+    { label: "Month 2 so far", meals: meals - PILOT.month1Meals, value: mealSpend - month1Value, state: "Open" },
+  ];
+
+  const tagCounts: Record<string, number> = { Breakfast: 12290, "Iron+": 8540, Protein: 10320, Balanced: 5290 };
   live.forEach((o) => o.meal.tags.forEach((t) => (tagCounts[t] = (tagCounts[t] ?? 0) + 1)));
   const maxTag = Math.max(...Object.values(tagCounts));
 
@@ -34,6 +54,9 @@ export default function SponsorApp() {
       ["redemption_rate_pct", Math.round(redemption * 100)], ["grant_to_plate_pct", Math.round(toPlate * 100)],
       ["meal_spend_inr", Math.round(mealSpend)], ["platform_ops_inr", Math.round(ops)],
       ["balance_inr", Math.round(PILOT.grant - mealSpend - ops)], ["total_grant_inr", PILOT.grant],
+      ["milestone_released_inr", released], ["vendors_safety_checked", VENDORS.length], ["orders_awaiting_pickup", waiting],
+      ...months.flatMap((m, i) => [[`month_${i + 1}_meals`, m.meals], [`month_${i + 1}_value_inr`, Math.round(m.value)], [`month_${i + 1}_reconciliation`, m.state]]),
+      ["feedback_answers", answers], ["felt_same_as_any_order_pct", Math.round((same / answers) * 100)],
       ...Object.entries(tagCounts).map(([t, n]) => [`meals_goal_${t}`, n]),
       ["note", "Simulated pilot baseline plus live demo orders"]];
     const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
@@ -58,7 +81,7 @@ export default function SponsorApp() {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Stat label="Meals served" value={meals.toLocaleString("en-IN")} hint={`${live.length} today in demo`} />
+          <Stat label="Meals served" value={meals.toLocaleString("en-IN")} hint={`Counted at PIN pickup · ${collectedToday} today in demo`} />
           <Stat label="Verified students" value={verified.toLocaleString("en-IN")} hint="Target ≥ 90% of 1,000 shortlisted" />
           <Stat label="Redemption rate" value={`${Math.round(redemption * 100)}%`} hint="Target ≥ 85% of credited days" ok={redemption >= 0.85} />
           <Stat label="Grant reaching the plate" value={`${Math.round(toPlate * 100)}%`} hint="Target ≥ 95%" ok={toPlate >= 0.95} />
@@ -88,6 +111,70 @@ export default function SponsorApp() {
               </div>
             ))}
             <p className="text-xs text-muted">First-year students: {Math.round(PILOT.baseFirstYear * 100)}% of meals · Hb screening at start and end of year</p>
+          </div>
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-4">
+          <div className="card p-5">
+            <p className="font-extrabold text-ink text-lg">Milestone releases</p>
+            <p className="text-sm text-muted mt-1">{lakh(released)} of {lakh(MEAL_VALUE)} meal value released from escrow</p>
+            <ol className="grid grid-cols-4 gap-2 mt-4 tnum">
+              {MILESTONES.map((m) => {
+                const done = m.day <= PILOT.day;
+                return (
+                  <li key={m.day} className={`rounded-xl p-3 ${done ? "bg-ok-soft text-ok-dark" : "bg-surface text-ink-2"}`}>
+                    <p className="text-xs font-semibold">Day {m.day}</p>
+                    <p className="text-xl font-extrabold">{m.pct}%</p>
+                    <p className="text-xs">{lakh(m.pct * MEAL_VALUE / 100)}</p>
+                    <p className="text-xs font-bold mt-1">{done ? "Released" : "Upcoming"}</p>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+
+          <div className="card p-5">
+            <p className="font-extrabold text-ink text-lg">Student dignity</p>
+            <p className="tnum text-[32px] leading-none font-extrabold tracking-tight text-ink mt-4">{((same / answers) * 100).toFixed(1)}%</p>
+            <p className="text-sm text-ink-2 mt-2">said pickup felt the same as any other order</p>
+            <p className="text-xs text-muted mt-3">{answers.toLocaleString("en-IN")} anonymous answers, {answers - same} felt singled out. No names or orders are attached.</p>
+          </div>
+
+          <div className="card p-5 overflow-x-auto">
+            <p className="font-extrabold text-ink text-lg">Vendor safety checks</p>
+            <p className="text-sm text-muted mt-1">{VENDORS.length} of {VENDORS.length} cleared before launch</p>
+            <table className="w-full text-sm mt-3">
+              <thead><tr className="text-left text-xs text-muted border-b border-line"><th className="py-2">Vendor</th><th>FSSAI</th><th>Hygiene</th><th>Corrective action</th></tr></thead>
+              <tbody>
+                {VENDORS.map((v) => (
+                  <tr key={v.name} className="border-b border-line last:border-0">
+                    <td className="py-2 font-semibold text-ink-2">{v.name}</td>
+                    <td><Check size={16} className="text-ok" aria-label="Checked" /></td>
+                    <td><Check size={16} className="text-ok" aria-label="Checked" /></td>
+                    <td className="text-muted">{v.fix}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="card p-5 overflow-x-auto">
+            <p className="font-extrabold text-ink text-lg">Monthly reconciliation</p>
+            <p className="text-sm text-muted mt-1">Credits matched to PIN pickups and vendor settlement</p>
+            <table className="w-full text-sm mt-3 tnum">
+              <thead><tr className="text-left text-xs text-muted border-b border-line"><th className="py-2">Period</th><th>PIN pickups</th><th>Credit value</th><th>Status</th></tr></thead>
+              <tbody>
+                {months.map((m) => (
+                  <tr key={m.label} className="border-b border-line last:border-0">
+                    <td className="py-2 font-semibold text-ink-2">{m.label}</td>
+                    <td>{m.meals.toLocaleString("en-IN")}</td>
+                    <td>{lakh(m.value)}</td>
+                    <td className={`font-bold ${m.state === "Matched" ? "text-ok" : "text-muted"}`}>{m.state}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="text-xs text-muted mt-3">{waiting} demo {waiting === 1 ? "order" : "orders"} awaiting pickup, not counted yet.</p>
           </div>
         </div>
       </main>
