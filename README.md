@@ -36,12 +36,12 @@ flowchart LR
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="docs/college.png" alt="College verification page"><br><b>College</b> · <code>/college</code><br>Check documents, choose a pass tier, verify or reject.</td>
-    <td width="50%" valign="top"><img src="docs/counter.png" alt="Pickup counter page"><br><b>Counter</b> · <code>/counter</code><br>Enter the PIN and hand over the meal. Each PIN works once.</td>
+    <td width="50%" valign="top"><img src="docs/college.png" alt="College verification page"><br><b>College</b> · <code>/college</code><br>Check documents, choose a pass tier, verify or reject. Read private appeals and reopen a review.</td>
+    <td width="50%" valign="top"><img src="docs/counter.png" alt="Pickup counter page"><br><b>Counter</b> · <code>/counter</code><br>Enter the PIN and hand over the meal, at the campus gate or the restaurant. Each PIN works once.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><img src="docs/sponsor.png" alt="Sponsor dashboard"><br><b>Sponsor</b> · <code>/sponsor</code><br>Totals and a CSV export, never individual orders. Figures shown are simulated.</td>
-    <td width="50%" valign="top"><b>Student</b> · <code>/student</code><br>One approved meal a day, up to ₹110.<br><br><b>Pass tiers</b><br>A · Full pass, pays ₹0<br>B · Half pass, pays 50%<br>C · 30-day bridge, pays ₹0</td>
+    <td width="50%" valign="top"><img src="docs/sponsor.png" alt="Sponsor dashboard"><br><b>Sponsor</b> · <code>/sponsor</code><br>Meals counted at PIN pickup, milestone releases, vendor checks, monthly reconciliation and anonymous feedback. Totals and a CSV export, never individual orders. Figures shown are simulated.</td>
+    <td width="50%" valign="top"><b>Student</b> · <code>/student</code><br>One approved meal a day, up to ₹100, from a ₹700 weekly credit. Gate pickup or self-pickup.<br><br><b>Pass tiers</b><br>A · Full pass, pays ₹0<br>B · Half pass, pays 50%<br>C · 30-day bridge, pays ₹0</td>
   </tr>
 </table>
 
@@ -49,13 +49,25 @@ flowchart LR
 
 1. The student logs in through Swiggy's own page (OAuth with PKCE). The token stays in an HTTP-only cookie.
 2. The server calls the Food MCP tool `search_menu` for 8 approved dishes near the campus.
-3. It drops anything over ₹110 or out of stock, then shows the rest as the Meal Pass menu.
+3. It drops anything over ₹100 or out of stock, then shows the rest as the Meal Pass menu.
 
 The client in `app/lib/swiggy.ts` refuses any tool that is not on its short read-only list.
 
 ## Try it online
 
 Open **[bitebuddyapp.vercel.app/student](https://bitebuddyapp.vercel.app/student)**, tap the search bar and choose **Use sample dishes**. Place an order, enter its PIN at `/counter`, then open `/sponsor`. No login needed.
+
+Use the **Demo account** menu above the phone to switch between nine fictional students:
+
+| Account | Shows |
+|---|---|
+| Kavya | Active full pass, activation notice, past meals, ready to order |
+| Arjun | Half pass, order waiting at the gate |
+| Meera | Meal collected today, anonymous feedback question |
+| Farhan | 30-day bridge pass, self-pickup order waiting |
+| Ananya, Rahul, Priya | Waiting for college verification |
+| Imran | Not eligible, appeal already sent |
+| Divya | Not eligible, can send an appeal |
 
 ## Run it with live menus
 
@@ -82,8 +94,8 @@ No Swiggy account? Choose **Use sample dishes** instead. **Reset** in the top ba
 |---|---|
 | 🟢 **Real** | Swiggy login and live dish search, in the local version |
 | 🟠 **Sample** | Dishes shown after choosing **Use sample dishes**, labelled in the app |
-| 🟠 **Simulated** | Students, verification, orders, payment and PINs, all stored in your browser |
-| 🟠 **Simulated** | Sponsor totals: an invented mid-pilot baseline plus your demo orders |
+| 🟠 **Simulated** | Students, verification, appeals, orders, payment, PINs and feedback, all stored in your browser |
+| 🟠 **Simulated** | Sponsor totals: an invented mid-pilot baseline plus collected demo orders. Vendor checks, milestone releases and reconciliation are invented too |
 
 > [!NOTE]
 > Swiggy's MCP is a production service. This app only allows a short list of read-only tools, so it cannot place an order or charge an account.
@@ -98,7 +110,7 @@ No Swiggy account? Choose **Use sample dishes** instead. **Reset** in the top ba
 | "Link Swiggy to see meals near campus" | You are not logged in, or the login expired. Choose **Connect Swiggy** |
 | "Try the demo with sample dishes" | You are on the hosted demo, which has no Swiggy login yet. Use sample dishes, or run it locally |
 | "Couldn't load meals" | The Swiggy searches failed. Refresh the page |
-| "No approved meals match" | Clear the filters. Otherwise nothing approved is in stock within ₹110 near the campus location |
+| "No approved meals match" | Clear the filters. Otherwise nothing approved is in stock within ₹100 near the campus location |
 
 </details>
 
@@ -120,7 +132,7 @@ app/
 docs/               README images
 ```
 
-The student app is signed in as a demo student who is already verified. To show verification first, set `ME` to `"S1"` in `app/lib/store.ts`.
+The demo students and their orders are in `app/lib/store.ts`.
 
 </details>
 
@@ -131,8 +143,7 @@ The student app is signed in as a demo student who is already verified. To show 
 - The hosted demo hides Connect Swiggy until Swiggy allowlists its callback URL and `SWIGGY_LOGIN=on` is set. To host your own copy on Vercel, also change the address in `app/lib/swiggy.ts`.
 - The Swiggy session is not refreshed. Log in again when it expires.
 - The 30-day limit on Tier C is not enforced.
-- A student who is not verified can still check out at full price, and the order is counted in the sponsor totals.
-- A second order on the same day is blocked, but the app does not say why.
+- Live menus show any nearby restaurant with an approved dish. They are not limited to vetted partner kitchens, which a pilot would add.
 
 </details>
 
