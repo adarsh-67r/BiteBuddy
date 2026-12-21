@@ -218,7 +218,7 @@ export default function StudentApp() {
                     <button onClick={() => setData({ connected: true, credit: CREDIT, meals: SAMPLE_MEALS, sample: true })} className="block mx-auto px-4 py-3 font-bold text-brand">Use sample dishes</button>
                   </div>
                 )}
-                {data?.sample && <p className="rounded-xl bg-amber-50 text-amber-700 text-sm font-semibold px-4 py-3 mt-3">Sample dishes, not a live Swiggy menu.</p>}
+                {data?.sample && <p className="rounded-xl bg-amber-50 text-amber-700 text-sm font-semibold px-4 py-3 mt-3">Sample dishes, not a live Swiggy menu. <a href="/dishes/CREDITS.txt" target="_blank" className="underline">Photo credits</a></p>}
                 {!!data?.restaurants && <p className="rounded-xl bg-surface text-ink-2 text-sm font-semibold px-4 py-3 mt-3">{data.vetted ? `${data.restaurants} partner restaurants` : `Shortlist of ${data.restaurants} restaurants near campus, not yet safety-checked`}</p>}
                 {data?.error && <p className="text-red-700 text-sm pt-4">Couldn&apos;t load meals: {data.error}. Refresh the page to try again.</p>}
                 {data?.connected && !data.error && meals.length === 0 && <p className="text-muted text-sm pt-6 text-center">No approved meals match. Try another filter.</p>}

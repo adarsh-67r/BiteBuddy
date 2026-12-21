@@ -1,0 +1,72 @@
+Sample dish photos, from Wikimedia Commons. Each was cropped and resized.
+They keep their own licences below and are not covered by the project licence.
+
+ragi-dosa.jpg
+  Ragi Dosa Mumbai.jpg by Pradeep717
+  CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Ragi_Dosa_Mumbai.jpg
+
+idli-sambar.jpg
+  Idli sambar plate on 9th march 2025.jpg by Herdaisymione
+  CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Idli_sambar_plate_on_9th_march_2025.jpg
+
+rajma-chawal.jpg
+  Rajma Chawal by Rama Bhave.jpg by Shreya151994
+  CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Rajma_Chawal_by_Rama_Bhave.jpg
+
+egg-bhurji.jpg
+  Spicy egg bhurji @ the eggfactory.jpg by Praveen from Bangalore, India
+  CC BY 2.0 https://creativecommons.org/licenses/by/2.0
+  https://commons.wikimedia.org/wiki/File:Spicy_egg_bhurji_@_the_eggfactory.jpg
+
+veg-thali.jpg
+  Vegetarian Thali 4.jpg by Ganesh Mohan T
+  CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Vegetarian_Thali_4.jpg
+
+poha.jpg
+  Poha, a snack made of flattened rice.jpg by rovingI
+  CC BY 2.0 https://creativecommons.org/licenses/by/2.0
+  https://commons.wikimedia.org/wiki/File:Poha,_a_snack_made_of_flattened_rice.jpg
+
+vegetable-upma.jpg
+  Vegetable Upma.JPG by Priya1Iyer
+  CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Vegetable_Upma.JPG
+
+moong-dal-chilla.jpg
+  Moonglet chilla with curd and hot tea.jpg by RekhaY07
+  CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Moonglet_chilla_with_curd_and_hot_tea.jpg
+
+masala-dosa.jpg
+  Rameshwaram Cafe Dosa.jpg by Asamboi
+  CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Rameshwaram_Cafe_Dosa.jpg
+
+dal-khichdi.jpg
+  Dall Khichdi.jpg by Rpande
+  CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Dall_Khichdi.jpg
+
+chole-chawal.jpg
+  Chole Chawal (Indian delicacy).jpg by Charlie4404
+  CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Chole_Chawal_(Indian_delicacy).jpg
+
+sprouts-salad.jpg
+  9748 Cuisine food of Bulacan 14.jpg by JFVelasquez Floro
+  CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:9748_Cuisine_food_of_Bulacan_14.jpg
+
+curd-rice.jpg
+  Curd Rice.jpg by Sudharshan Shanmugasundaram
+  CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Curd_Rice.jpg
+
+dal-rice-with-sabzi.jpg
+  Dal bhat.jpg by Gaurav Dhwaj Khadka
+  CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+  https://commons.wikimedia.org/wiki/File:Dal_bhat.jpg

@@ -152,4 +152,4 @@ The demo students and their orders are in `app/lib/store.ts`.
 
 ## License
 
-Source available under the [PolyForm Noncommercial License 1.0.0](LICENSE): you can read, run and modify the code for noncommercial purposes. The Swiggy name and logo belong to Swiggy.
+Source available under the [PolyForm Noncommercial License 1.0.0](LICENSE): you can read, run and modify the code for noncommercial purposes. The Swiggy name and logo belong to Swiggy. Sample dish photos are from Wikimedia Commons under their own licenses, listed in [CREDITS.txt](app/public/dishes/CREDITS.txt).
