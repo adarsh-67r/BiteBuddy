@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { createHash, randomBytes } from "node:crypto";
-import { SWIGGY, REDIRECT_URI } from "@/lib/swiggy";
+import { SWIGGY, REDIRECT_URI, SECURE } from "@/lib/swiggy";
 
 let clientId: string | undefined; // shortcut: in-memory DCR client, re-registers on server restart; fine for a local demo
 
@@ -25,7 +25,14 @@ async function getClientId() {
 const b64url = (b: Buffer) => b.toString("base64url");
 
 export async function GET() {
-  const id = await getClientId();
+  await connection(); // run per request, never at build time
+  let id: string;
+  try {
+    id = await getClientId();
+  } catch (e) {
+    console.error(e);
+    return new Response("Swiggy login is not available here right now. Go back and choose sample dishes.", { status: 502 });
+  }
   const verifier = b64url(randomBytes(32));
   const state = b64url(randomBytes(16));
   const url = new URL(`${SWIGGY}/auth/authorize`);
@@ -40,7 +47,7 @@ export async function GET() {
   }).toString();
 
   const res = NextResponse.redirect(url);
-  const opts = { httpOnly: true, sameSite: "lax" as const, path: "/", maxAge: 600 };
+  const opts = { httpOnly: true, secure: SECURE, sameSite: "lax" as const, path: "/", maxAge: 600 };
   res.cookies.set("pkce", JSON.stringify({ verifier, state, id }), opts);
   return res;
 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SWIGGY, REDIRECT_URI } from "@/lib/swiggy";
+import { SWIGGY, REDIRECT_URI, SECURE } from "@/lib/swiggy";
 
 export async function GET(req: NextRequest) {
   const code = req.nextUrl.searchParams.get("code");
@@ -21,6 +21,6 @@ export async function GET(req: NextRequest) {
   const out = NextResponse.redirect(new URL("/", req.url));
   out.cookies.delete("pkce");
   // shortcut: no refresh flow; token lasts 5 days, user logs in again after that
-  out.cookies.set("swiggy_token", tok.access_token, { httpOnly: true, sameSite: "lax", path: "/", maxAge: tok.expires_in ?? 432000 });
+  out.cookies.set("swiggy_token", tok.access_token, { httpOnly: true, secure: SECURE, sameSite: "lax", path: "/", maxAge: tok.expires_in ?? 432000 });
   return out;
 }

@@ -17,3 +17,12 @@ export type Meal = {
   id: string; name: string; price: number; isVeg: boolean; image?: string;
   restaurant: string; rating?: string; tags: string[];
 };
+
+// Shown only when the viewer picks sample dishes instead of logging in to Swiggy.
+export const SAMPLE_MEALS: Meal[] = [
+  { id: "sample-1", name: "Ragi Dosa", price: 80, isVeg: true, restaurant: "Sample Kitchen", tags: ["Iron+", "Breakfast"] },
+  { id: "sample-2", name: "Idli Sambar", price: 60, isVeg: true, restaurant: "Sample Kitchen", tags: ["Breakfast"] },
+  { id: "sample-3", name: "Rajma Chawal", price: 105, isVeg: true, restaurant: "Sample Kitchen", tags: ["Protein", "Iron+"] },
+  { id: "sample-4", name: "Egg Bhurji", price: 90, isVeg: false, restaurant: "Sample Kitchen", tags: ["Protein"] },
+  { id: "sample-5", name: "Veg Thali", price: 110, isVeg: true, restaurant: "Sample Kitchen", tags: ["Balanced"] },
+];

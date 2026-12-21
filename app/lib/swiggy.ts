@@ -1,7 +1,12 @@
 // Thin client for the Swiggy Food MCP (stateless JSON-RPC over HTTP).
 // Docs: https://mcp.swiggy.com/builders/docs/reference/protocol.md
 export const SWIGGY = "https://mcp.swiggy.com";
-export const REDIRECT_URI = "http://localhost:3000/api/auth/callback";
+// Swiggy only accepts allowlisted https callbacks (or localhost); a deployed URL must be registered with builders@swiggy.in.
+const HOST = process.env.VERCEL && "bitebuddyapp.vercel.app";
+export const REDIRECT_URI = `${HOST ? `https://${HOST}` : "http://localhost:3000"}/api/auth/callback`;
+export const SECURE = REDIRECT_URI.startsWith("https:"); // cookies: https only when deployed
+// Set SWIGGY_LOGIN=on in the host's settings once Swiggy has allowlisted REDIRECT_URI.
+export const CAN_LOGIN = !HOST || process.env.SWIGGY_LOGIN === "on";
 
 // The MCP is production: only read-only tools may be called from this prototype.
 const READ_ONLY = new Set(["search_menu", "search_restaurants", "get_restaurant_menu", "get_addresses"]);

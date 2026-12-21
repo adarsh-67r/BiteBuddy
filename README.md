@@ -13,6 +13,8 @@
 
 **Campus Meal Pass** turns CSR funds into daily meals for verified EWS/BPL college students. They order on Swiggy and collect at the campus gate like everyone else, with no coupons and no separate queue.
 
+<p align="center"><b><a href="https://bitebuddyapp.vercel.app">Try the demo: bitebuddyapp.vercel.app</a></b><br><sub>The hosted demo uses sample dishes because Swiggy must approve a site's web address before its login works there. The live Swiggy MCP menus work when you run the app locally.</sub></p>
+
 <p align="center">
   <img src="docs/student-home.png" alt="Student home with an active meal pass" width="31%">
   <img src="docs/student-menu.png" alt="Menu of approved meals at zero rupees" width="31%">
@@ -43,12 +45,25 @@ flowchart LR
   </tr>
 </table>
 
-## Quick start
+## How it uses Swiggy MCP
+
+1. The student logs in through Swiggy's own page (OAuth with PKCE). The token stays in an HTTP-only cookie.
+2. The server calls the Food MCP tool `search_menu` for 8 approved dishes near the campus.
+3. It drops anything over ₹110 or out of stock, then shows the rest as the Meal Pass menu.
+
+The client in `app/lib/swiggy.ts` refuses any tool that is not on its short read-only list.
+
+## Try it online
+
+Open **[bitebuddyapp.vercel.app/student](https://bitebuddyapp.vercel.app/student)**, tap the search bar and choose **Use sample dishes**. Place an order, enter its PIN at `/counter`, then open `/sponsor`. No login needed.
+
+## Run it with live menus
 
 Needs a recent Node.js and pnpm.
 
 ```bash
-cd app
+git clone https://github.com/adarsh-67r/BiteBuddy.git
+cd BiteBuddy/app
 pnpm install
 cp .env.local.example .env.local   # optional: set your campus name and location
 pnpm dev
@@ -59,13 +74,14 @@ pnpm dev
 3. Go back to `/student`, add a meal and place the order. Note the PIN.
 4. Enter the PIN at `/counter`, then see the totals change at `/sponsor`.
 
-**Reset** in the top bar clears the demo.
+No Swiggy account? Choose **Use sample dishes** instead. **Reset** in the top bar clears the demo.
 
 ## Real or simulated?
 
 | | Part |
 |---|---|
-| 🟢 **Real** | Swiggy login and live dish search |
+| 🟢 **Real** | Swiggy login and live dish search, in the local version |
+| 🟠 **Sample** | Dishes shown after choosing **Use sample dishes**, labelled in the app |
 | 🟠 **Simulated** | Students, verification, orders, payment and PINs, all stored in your browser |
 | 🟠 **Simulated** | Sponsor totals: an invented mid-pilot baseline plus your demo orders |
 
@@ -80,6 +96,7 @@ pnpm dev
 | What you see | What to do |
 |---|---|
 | "Link Swiggy to see meals near campus" | You are not logged in, or the login expired. Choose **Connect Swiggy** |
+| "Try the demo with sample dishes" | You are on the hosted demo, which has no Swiggy login yet. Use sample dishes, or run it locally |
 | "Couldn't load meals" | The Swiggy searches failed. Refresh the page |
 | "No approved meals match" | Clear the filters. Otherwise nothing approved is in stock within ₹110 near the campus location |
 
@@ -97,7 +114,7 @@ app/
     college/ student/ counter/ sponsor/
   components/       shared header and stat card
   lib/
-    pass.ts         meal credit and approved dishes
+    pass.ts         meal credit, approved dishes and sample dishes
     store.ts        demo data shared by the four pages
     swiggy.ts       Swiggy MCP client
 docs/               README images
@@ -111,6 +128,7 @@ The student app is signed in as a demo student who is already verified. To show 
 <summary><b>Known limits</b></summary>
 
 - All four pages must be open in the same browser, since there is no backend.
+- The hosted demo hides Connect Swiggy until Swiggy allowlists its callback URL and `SWIGGY_LOGIN=on` is set. To host your own copy on Vercel, also change the address in `app/lib/swiggy.ts`.
 - The Swiggy session is not refreshed. Log in again when it expires.
 - The 30-day limit on Tier C is not enforced.
 - A student who is not verified can still check out at full price, and the order is counted in the sponsor totals.

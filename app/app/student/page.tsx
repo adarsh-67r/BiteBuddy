@@ -5,10 +5,10 @@ import {
   MapPin, PackageCheck, Salad, Search, ShieldCheck, ShoppingBag, Star, Sunrise, Truck, UtensilsCrossed, X,
 } from "lucide-react";
 import Shell from "@/components/Shell";
-import type { Meal } from "@/lib/pass";
+import { CREDIT, SAMPLE_MEALS, type Meal } from "@/lib/pass";
 import { ME, TIERS, orders, saveOrders, students, todaysOrder, useStore } from "@/lib/store";
 
-type Data = { connected: boolean; campus?: string; credit?: number; meals?: Meal[]; error?: string };
+type Data = { connected: boolean; canLogin?: boolean; campus?: string; credit?: number; meals?: Meal[]; error?: string; sample?: boolean };
 
 const SLOTS = ["8:00–8:30 am", "8:30–9:00 am", "12:30–1:00 pm", "7:30–8:00 pm"];
 const GOALS = [
@@ -149,11 +149,13 @@ export default function StudentApp() {
                 {data && !data.connected && (
                   <div className="text-center pt-12 space-y-4">
                     <UtensilsCrossed size={44} className="mx-auto text-brand" />
-                    <p className="font-bold text-ink text-lg">Link Swiggy to see meals near campus</p>
-                    <p className="text-sm text-muted">We use Swiggy&apos;s live menus to find approved meals that are open now.</p>
-                    <a href="/api/auth/login" className="inline-block px-6 py-3 rounded-xl bg-brand hover:bg-brand-dark text-white font-bold">Connect Swiggy</a>
+                    <p className="font-bold text-ink text-lg">{data.canLogin ? "Link Swiggy to see meals near campus" : "Try the demo with sample dishes"}</p>
+                    <p className="text-sm text-muted">{data.canLogin ? "We use Swiggy's live menus to find approved meals that are open now." : "Live Swiggy menus run in the local version. Swiggy has to approve a site before it can offer login."}</p>
+                    {data.canLogin && <a href="/api/auth/login" className="inline-block px-6 py-3 rounded-xl bg-brand hover:bg-brand-dark text-white font-bold">Connect Swiggy</a>}
+                    <button onClick={() => setData({ connected: true, credit: CREDIT, meals: SAMPLE_MEALS, sample: true })} className="block mx-auto px-4 py-3 font-bold text-brand">Use sample dishes</button>
                   </div>
                 )}
+                {data?.sample && <p className="rounded-xl bg-amber-50 text-amber-700 text-sm font-semibold px-4 py-3 mt-3">Sample dishes, not a live Swiggy menu.</p>}
                 {data?.error && <p className="text-red-700 text-sm pt-4">Couldn&apos;t load meals: {data.error}. Refresh the page to try again.</p>}
                 {data?.connected && !data.error && meals.length === 0 && <p className="text-muted text-sm pt-6 text-center">No approved meals match. Try another filter.</p>}
                 <ul className="divide-y divide-line">

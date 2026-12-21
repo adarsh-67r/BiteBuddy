@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { callTool, CAMPUS, SwiggyAuthError } from "@/lib/swiggy";
+import { callTool, CAMPUS, CAN_LOGIN, SwiggyAuthError } from "@/lib/swiggy";
 import { CREDIT, APPROVED, type Meal } from "@/lib/pass";
 
 type Item = {
@@ -9,7 +9,7 @@ type Item = {
 
 export async function GET(req: NextRequest) {
   const token = req.cookies.get("swiggy_token")?.value;
-  if (!token) return Response.json({ connected: false }, { status: 401 });
+  if (!token) return Response.json({ connected: false, canLogin: CAN_LOGIN }, { status: 401 });
 
   try {
     // Approved list = dietitian-set dish keywords, searched live on Swiggy near campus.
@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
     }
     return Response.json({ connected: true, campus: CAMPUS.name, credit: CREDIT, meals });
   } catch (e) {
-    if (e instanceof SwiggyAuthError) return Response.json({ connected: false }, { status: 401 });
+    if (e instanceof SwiggyAuthError) return Response.json({ connected: false, canLogin: CAN_LOGIN }, { status: 401 });
     return Response.json({ connected: true, error: String((e as Error).message) }, { status: 502 });
   }
 }
