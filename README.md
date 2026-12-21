@@ -48,7 +48,7 @@ flowchart LR
 ## How it uses Swiggy MCP
 
 1. The student logs in through Swiggy's own page (OAuth with PKCE). The token stays in an HTTP-only cookie.
-2. The server calls the Food MCP tool `search_menu` for 8 approved dishes near the campus.
+2. The server calls the Food MCP tool `search_menu` for 14 approved dishes near the campus, 7 at a time.
 3. It drops anything over ₹100 or out of stock, then shows the rest as the Meal Pass menu.
 
 The client in `app/lib/swiggy.ts` refuses any tool that is not on its short read-only list.
