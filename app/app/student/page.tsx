@@ -6,9 +6,9 @@ import {
 } from "lucide-react";
 import Shell from "@/components/Shell";
 import { CREDIT, SAMPLE_MEALS, WEEKLY, type Meal } from "@/lib/pass";
-import { TIERS, addOrder, feedback, meId, orders, saveFeedback, saveMe, saveOrders, students, todaysOrder, updateStudent, useStore, weekUsed, type Order, type Student } from "@/lib/store";
+import { TIERS, addOrder, bridgeDaysLeft, feedback, isActive, meId, orders, saveFeedback, saveMe, saveOrders, students, todaysOrder, updateStudent, useStore, weekUsed, type Order, type Student } from "@/lib/store";
 
-type Data = { connected: boolean; canLogin?: boolean; campus?: string; credit?: number; meals?: Meal[]; error?: string; sample?: boolean };
+type Data = { connected: boolean; canLogin?: boolean; campus?: string; credit?: number; meals?: Meal[]; error?: string; sample?: boolean; restaurants?: number; vetted?: boolean };
 
 const SLOTS = ["8:00–8:30 am", "8:30–9:00 am", "12:30–1:00 pm", "1:00–1:30 pm"];
 const GOALS = [
@@ -21,7 +21,7 @@ const PICKUPS: { id: Order["pickup"]; label: string; hint: string }[] = [
   { id: "gate", label: "Campus gate", hint: "Batched with other orders" },
   { id: "self", label: "Self-pickup", hint: "Collect at the restaurant" },
 ];
-const accountState = (s: Student) => (s.status === "verified" ? TIERS[s.tier!].label : s.status === "pending" ? "Awaiting college" : "Not eligible");
+const accountState = (s: Student) => (s.status === "verified" && !isActive(s) ? "Bridge pass ended" : s.status === "verified" ? TIERS[s.tier!].label : s.status === "pending" ? "Awaiting college" : "Not eligible");
 const rupees = (n: number) => `₹${Math.round(n)}`;
 
 export default function StudentApp() {
@@ -48,7 +48,8 @@ export default function StudentApp() {
   const me = students().find((s) => s.id === meId())!;
   const order = todaysOrder(me.id);
   const recent = orders().filter((o) => o.studentId === me.id && o.collectedAt && o.id !== order?.id).sort((a, b) => b.at - a.at).slice(0, 3);
-  const verified = me.status === "verified" && !!me.tier;
+  const verified = isActive(me);
+  const daysLeft = bridgeDaysLeft(me);
   const share = verified ? TIERS[me.tier!].share : 1;
   const credit = data?.credit ?? CREDIT;
   const campus = data?.campus ?? "Campus Gate 1";
@@ -124,7 +125,7 @@ export default function StudentApp() {
                   </div>
                 )}
 
-                <PassCard credit={credit} left={WEEKLY - weekUsed(me.id)} status={!verified ? me.status : order ? "used" : "active"} tierLabel={verified ? TIERS[me.tier!].label : undefined} />
+                <PassCard credit={credit} left={WEEKLY - weekUsed(me.id)} status={me.status === "verified" && !verified ? "ended" : !verified ? me.status : order ? "used" : "active"} tierLabel={verified ? (daysLeft ? `Bridge · ${daysLeft} days left` : TIERS[me.tier!].label) : undefined} />
 
                 {verified && (order ? (
                   <button onClick={() => setScreen("done")} className="w-full rounded-xl bg-ok-soft text-ok-dark px-4 py-3.5 flex items-center gap-3 font-bold">
@@ -218,6 +219,7 @@ export default function StudentApp() {
                   </div>
                 )}
                 {data?.sample && <p className="rounded-xl bg-amber-50 text-amber-700 text-sm font-semibold px-4 py-3 mt-3">Sample dishes, not a live Swiggy menu.</p>}
+                {!!data?.restaurants && <p className="rounded-xl bg-surface text-ink-2 text-sm font-semibold px-4 py-3 mt-3">{data.vetted ? `${data.restaurants} partner restaurants` : `Shortlist of ${data.restaurants} restaurants near campus, not yet safety-checked`}</p>}
                 {data?.error && <p className="text-red-700 text-sm pt-4">Couldn&apos;t load meals: {data.error}. Refresh the page to try again.</p>}
                 {data?.connected && !data.error && meals.length === 0 && <p className="text-muted text-sm pt-6 text-center">No approved meals match. Try another filter.</p>}
                 <ul className="divide-y divide-line">
@@ -368,10 +370,11 @@ function PassCard({ credit, left, status, tierLabel }: { credit: number; left: n
         <div className="flex justify-between items-center">
           <p className="font-extrabold tracking-tight text-lg"><span className="text-brand">meal</span>pass</p>
           <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/15">
-            {status === "pending" ? "Awaiting college" : status === "rejected" ? "Not eligible" : `${tierLabel} · Verified`}
+            {status === "pending" ? "Awaiting college" : status === "rejected" ? "Not eligible" : status === "ended" ? "Ended" : `${tierLabel} · Verified`}
           </span>
         </div>
         {status === "pending" && <p className="text-sm text-white/85 mt-5">Your college is reviewing your application. You&apos;ll hear privately once your pass is active.</p>}
+        {status === "ended" && <p className="text-sm text-white/85 mt-5">Your 30-day bridge pass has ended. Your college nodal officer can renew it.</p>}
         {status === "rejected" && <p className="text-sm text-white/85 mt-5">You can ask your college to look again, confidentially.</p>}
         {(status === "active" || status === "used") && (
           <>

@@ -2,18 +2,20 @@
 import { Check, Download } from "lucide-react";
 import Shell from "@/components/Shell";
 import Stat from "@/components/Stat";
-import { feedback, isToday, orders, students, useStore } from "@/lib/store";
+import { VENDORS } from "@/lib/pass";
+import { feedback, isActive, isToday, orders, students, useStore } from "@/lib/store";
 
 // Pilot plan from the blueprint: 1,000 students × 100 meal days × ₹95 + 5% ops ≈ ₹1 cr.
 // Baseline is a simulated mid-pilot snapshot (day 32); collected demo orders and verifications are added live on top.
-const PILOT = { grant: 9975000, avgCredit: 95, opsRate: 0.05, day: 32, days: 100, baseVerified: 941, baseMeals: 27200, month1Meals: 25500, baseFirstYear: 0.46, baseSame: 1182, baseSingledOut: 14 };
+const PILOT = { grant: 9975000, avgCredit: 95, opsRate: 0.05, day: 32, days: 100, baseVerified: 941, baseMeals: 27200, month1Meals: 25500, auditQueries: 4, baseFirstYear: 0.46, baseSame: 1182, baseSingledOut: 14 };
 const MILESTONES = [{ day: 30, pct: 30 }, { day: 60, pct: 60 }, { day: 90, pct: 90 }, { day: 100, pct: 100 }]; // share of the ₹95 L meal value
 const MEAL_VALUE = 9500000;
-// Fictional partner kitchens.
-const VENDORS = [
-  { name: "Partner kitchen 1", fix: "None needed" }, { name: "Partner kitchen 2", fix: "Closed: cold storage log" },
-  { name: "Partner kitchen 3", fix: "None needed" }, { name: "Partner kitchen 4", fix: "None needed" },
-  { name: "Partner kitchen 5", fix: "Closed: hand-wash station" }, { name: "Partner kitchen 6", fix: "None needed" },
+const AUDIT_RATE = 0.05;
+// Simulated start-of-pilot survey. End values stay empty until day 100 so the demo never shows an invented result.
+const OUTCOMES = [
+  { name: "Food insecurity score", how: "HFIAS survey, 0 to 27, lower is better", start: "9.4" },
+  { name: "Students with anaemia", how: "Hb screening", start: "54%" },
+  { name: "Class attendance", how: "College records, cohort average", start: "71%" },
 ];
 const lakh = (n: number) => `₹${(n / 100000).toFixed(2)} L`;
 
@@ -25,7 +27,7 @@ export default function SponsorApp() {
   const waiting = orders().filter((o) => !o.collectedAt).length;
   const collectedToday = live.filter((o) => isToday(o.at)).length;
   const studs = students();
-  const verified = PILOT.baseVerified + studs.filter((s) => s.status === "verified").length;
+  const verified = PILOT.baseVerified + studs.filter(isActive).length;
   const meals = PILOT.baseMeals + live.length;
   const liveMealValue = live.reduce((a, o) => a + (o.meal.price - o.pay), 0);
   const mealSpend = PILOT.baseMeals * PILOT.avgCredit + liveMealValue;
@@ -43,6 +45,16 @@ export default function SponsorApp() {
     { label: "Month 2 so far", meals: meals - PILOT.month1Meals, value: mealSpend - month1Value, state: "Open" },
   ];
 
+  const audited = Math.ceil(PILOT.month1Meals * AUDIT_RATE);
+  const csr2 = [
+    ["Project", "Campus Meal Pass pilot"],
+    ["Schedule VII item", "(i) Eradicating hunger, poverty and malnutrition"],
+    ["Amount allocated", lakh(PILOT.grant)],
+    ["Amount spent so far", lakh(mealSpend + ops)],
+    ["Amount unspent", lakh(PILOT.grant - mealSpend - ops)],
+    ["Company CIN, location, implementing agency", "Sponsor to fill in"],
+  ];
+
   const tagCounts: Record<string, number> = { Breakfast: 12290, "Iron+": 8540, Protein: 10320, Balanced: 5290 };
   live.forEach((o) => o.meal.tags.forEach((t) => (tagCounts[t] = (tagCounts[t] ?? 0) + 1)));
   const maxTag = Math.max(...Object.values(tagCounts));
@@ -56,6 +68,9 @@ export default function SponsorApp() {
       ["balance_inr", Math.round(PILOT.grant - mealSpend - ops)], ["total_grant_inr", PILOT.grant],
       ["milestone_released_inr", released], ["vendors_safety_checked", VENDORS.length], ["orders_awaiting_pickup", waiting],
       ...months.flatMap((m, i) => [[`month_${i + 1}_meals`, m.meals], [`month_${i + 1}_value_inr`, Math.round(m.value)], [`month_${i + 1}_reconciliation`, m.state]]),
+      ["month_1_audit_sample", audited], ["month_1_audit_queries_closed", PILOT.auditQueries],
+      ...OUTCOMES.flatMap((o) => [[`start_${o.name}`, o.start], [`end_${o.name}`, "Due day 100"]]),
+      ...csr2.map(([k, v]) => [`csr2_draft_${k}`, v]),
       ["feedback_answers", answers], ["felt_same_as_any_order_pct", Math.round((same / answers) * 100)],
       ...Object.entries(tagCounts).map(([t, n]) => [`meals_goal_${t}`, n]),
       ["note", "Simulated pilot baseline plus live demo orders"]];
@@ -175,6 +190,34 @@ export default function SponsorApp() {
               </tbody>
             </table>
             <p className="text-xs text-muted mt-3">{waiting} demo {waiting === 1 ? "order" : "orders"} awaiting pickup, not counted yet.</p>
+            <p className="font-extrabold text-ink mt-5">External audit sample</p>
+            <p className="text-sm text-ink-2 mt-1">5% of month 1: <b>{audited.toLocaleString("en-IN")}</b> meal records checked, {PILOT.auditQueries} queries raised and closed.</p>
+            <p className="text-xs text-muted mt-1">Month 2 is sampled when it closes. The auditor sees records; the sponsor sees only this total.</p>
+          </div>
+
+          <div className="card p-5 overflow-x-auto">
+            <p className="font-extrabold text-ink text-lg">Student outcomes</p>
+            <p className="text-sm text-muted mt-1">Measured at the start and end of the pilot</p>
+            <table className="w-full text-sm mt-3 tnum">
+              <thead><tr className="text-left text-xs text-muted border-b border-line"><th className="py-2">Measure</th><th>Start</th><th>End</th></tr></thead>
+              <tbody>
+                {OUTCOMES.map((o) => (
+                  <tr key={o.name} className="border-b border-line last:border-0">
+                    <td className="py-2 pr-3"><span className="font-semibold text-ink-2">{o.name}</span><span className="block text-xs text-muted">{o.how}</span></td>
+                    <td className="font-bold text-ink">{o.start}</td>
+                    <td className="text-muted whitespace-nowrap">Due day {PILOT.days}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="card p-5">
+            <p className="font-extrabold text-ink text-lg">Form CSR-2 draft figures</p>
+            <p className="text-sm text-muted mt-1">To help the sponsor prepare its filing. This is not the official form.</p>
+            <dl className="mt-3 text-sm divide-y divide-line tnum">
+              {csr2.map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-muted">{k}</dt><dd className="font-semibold text-ink-2 text-right">{v}</dd></div>)}
+            </dl>
           </div>
         </div>
       </main>

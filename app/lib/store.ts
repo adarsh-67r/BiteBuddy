@@ -5,7 +5,7 @@ import { SAMPLE_MEALS, type Meal } from "./pass";
 
 export type Tier = "A" | "B" | "C";
 export type Student = {
-  id: string; name: string; roll: string; year: number; dayScholar: boolean; status: "pending" | "verified" | "rejected"; tier?: Tier;
+  id: string; name: string; roll: string; year: number; dayScholar: boolean; status: "pending" | "verified" | "rejected"; tier?: Tier; verifiedAt?: number;
   noticeRead?: boolean; appeal?: string; // appeal text is shown to the college only
 };
 export type Order = {
@@ -14,6 +14,8 @@ export type Order = {
 };
 export type Feedback = { same: number; singledOut: number }; // counts only, so an answer can't be traced to a student
 
+const DAY = 86400000;
+const BRIDGE_DAYS = 30;
 // Fictional demo accounts, one for each state worth showing.
 const SEED: Student[] = [
   { id: "S1", name: "Ananya R.", roll: "23CS041", year: 1, dayScholar: true, status: "pending" },
@@ -23,8 +25,9 @@ const SEED: Student[] = [
   { id: "S5", name: "Kavya D.", roll: "21BT033", year: 3, dayScholar: true, status: "verified", tier: "A" },
   { id: "S6", name: "Arjun T.", roll: "22ME058", year: 2, dayScholar: true, status: "verified", tier: "B", noticeRead: true },
   { id: "S7", name: "Meera J.", roll: "23EE019", year: 1, dayScholar: true, status: "verified", tier: "A", noticeRead: true },
-  { id: "S8", name: "Farhan Q.", roll: "21CS076", year: 3, dayScholar: false, status: "verified", tier: "C", noticeRead: true },
+  { id: "S8", name: "Farhan Q.", roll: "21CS076", year: 3, dayScholar: false, status: "verified", tier: "C", verifiedAt: Date.now() - 12 * DAY, noticeRead: true },
   { id: "S9", name: "Divya N.", roll: "22BT014", year: 2, dayScholar: false, status: "rejected" },
+  { id: "S10", name: "Nisha P.", roll: "23CE064", year: 1, dayScholar: false, status: "verified", tier: "C", verifiedAt: Date.now() - 31 * DAY, noticeRead: true },
 ];
 
 // [student, sample dish, days ago, pickup, PIN, collected]
@@ -51,6 +54,10 @@ export const TIERS: Record<Tier, { label: string; share: number }> = {
   C: { label: "30-day bridge", share: 0 },
 };
 
+// Days left on a bridge pass (0 once it has ended); null for the other tiers.
+export const bridgeDaysLeft = (s: Student) => (s.tier === "C" ? Math.max(0, Math.ceil(BRIDGE_DAYS - (Date.now() - (s.verifiedAt ?? 0)) / DAY)) : null);
+export const isActive = (s: Student) => s.status === "verified" && bridgeDaysLeft(s) !== 0;
+
 const get = <T,>(k: string, d: T): T => {
   if (typeof window === "undefined") return d;
   const v = localStorage.getItem(k);
@@ -61,14 +68,15 @@ const set = (k: string, v: unknown) => {
   window.dispatchEvent(new Event("mealpass")); // let open screens refresh
 };
 
-// "mp2": bump when the stored shape changes, so old demo data in a browser is ignored.
-const KEY = { me: "mp2-me", students: "mp2-students", orders: "mp2-orders", feedback: "mp2-feedback" };
+// "mp3": bump when the stored shape changes, so old demo data in a browser is ignored.
+const KEY = { me: "mp3-me", students: "mp3-students", orders: "mp3-orders", feedback: "mp3-feedback" };
 export const meId = () => get<string>(KEY.me, "S5"); // the account open in the student app
 export const saveMe = (id: string) => set(KEY.me, id);
 export const students = () => get<Student[]>(KEY.students, SEED);
 export const saveStudents = (s: Student[]) => set(KEY.students, s);
 export const updateStudent = (id: string, change: Partial<Student>) => saveStudents(students().map((s) => (s.id === id ? { ...s, ...change } : s)));
 export const orders = () => get<Order[] | null>(KEY.orders, null) ?? seedOrders();
+export const activatePass = (id: string, tier: Tier) => updateStudent(id, { status: "verified", tier, verifiedAt: Date.now(), noticeRead: false, appeal: undefined });
 export const saveOrders = (o: Order[]) => set(KEY.orders, o);
 export function addOrder(o: Pick<Order, "studentId" | "meal" | "pay" | "slot" | "pickup">) {
   let pin: string;
