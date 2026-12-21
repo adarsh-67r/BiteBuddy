@@ -68,4 +68,4 @@ Built with Next.js, React, TypeScript and Tailwind CSS.
 
 ## License
 
-Code is under the [Apache License 2.0](LICENSE). The Swiggy name and logo belong to Swiggy.
+Source available under the [PolyForm Noncommercial License 1.0.0](LICENSE): you can read, run and modify the code for noncommercial purposes. The Swiggy name and logo belong to Swiggy.
