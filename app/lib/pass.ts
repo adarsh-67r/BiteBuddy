@@ -26,6 +26,14 @@ export type Meal = {
   restaurant: string; rating?: string; tags: string[];
 };
 
+// Two best restaurants per goal, then the largest menus, so breakfast places don't crowd out the other filters.
+export function shortlist(byRestaurant: Map<string, Meal[]>) {
+  const top = (tag?: string) => [...byRestaurant]
+    .map(([id, meals]) => ({ id, n: meals.filter((m) => !tag || m.tags.includes(tag)).length }))
+    .filter((r) => r.n > 0).sort((a, b) => b.n - a.n).map((r) => r.id);
+  return [...new Set([...["Breakfast", "Iron+", "Protein", "Balanced"].flatMap((t) => top(t).slice(0, 2)), ...top()])].slice(0, MAX_VENDORS);
+}
+
 // Fictional partner kitchens, all safety-checked before launch.
 export const VENDORS = [
   { name: "Partner kitchen 1", fix: "None needed" }, { name: "Partner kitchen 2", fix: "Closed: cold storage log" },

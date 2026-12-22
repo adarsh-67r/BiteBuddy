@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { callTool, CAMPUS, CAN_LOGIN, SwiggyAuthError } from "@/lib/swiggy";
-import { CREDIT, APPROVED, MAX_VENDORS, type Meal } from "@/lib/pass";
+import { CREDIT, APPROVED, shortlist, type Meal } from "@/lib/pass";
 
 const BATCH = 7;
 // Swiggy restaurant IDs of vetted partners. When empty, the menu falls back to a labelled shortlist.
@@ -47,9 +47,7 @@ export async function GET(req: NextRequest) {
         });
       }
     }
-    // Without a partner list, shortlist the restaurants that offer the most approved dishes.
-    const chosen = PARTNERS.length ? PARTNERS.filter((id) => byRestaurant.has(id))
-      : [...byRestaurant].sort((a, b) => b[1].length - a[1].length).slice(0, MAX_VENDORS).map(([id]) => id);
+    const chosen = PARTNERS.length ? PARTNERS.filter((id) => byRestaurant.has(id)) : shortlist(byRestaurant);
     const meals = chosen.flatMap((id) => byRestaurant.get(id)!);
     return Response.json({ connected: true, campus: CAMPUS.name, credit: CREDIT, meals, restaurants: chosen.length, vetted: PARTNERS.length > 0 });
   } catch (e) {

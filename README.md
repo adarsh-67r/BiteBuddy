@@ -50,7 +50,7 @@ flowchart LR
 1. The student logs in through Swiggy's own page (OAuth with PKCE). The token stays in an HTTP-only cookie.
 2. The server calls the Food MCP tool `search_menu` for 14 approved dishes near the campus, 7 at a time.
 3. It drops anything over ₹100 or out of stock.
-4. It keeps only the partner restaurants set in `PARTNER_RESTAURANT_IDS`. With no list set, it shows the 8 restaurants with the most approved dishes, labelled as not yet safety-checked.
+4. It keeps only the partner restaurants set in `PARTNER_RESTAURANT_IDS`. With no list set, it shortlists up to 8 restaurants that together cover breakfast, iron, protein and balanced meals, labelled as not yet safety-checked.
 
 The client in `app/lib/swiggy.ts` refuses any tool that is not on its short read-only list.
 
